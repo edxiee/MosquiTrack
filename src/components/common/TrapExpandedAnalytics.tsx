@@ -34,6 +34,7 @@ import {
   isTrapInStorage,
   isTrapDeployed,
   getTrapDisplayStatus,
+  hasMicAndIrData,
 } from "@/utils/deviceHelpers";
 
 export const TRAP_DANGER_CONFIG: Record<
@@ -102,6 +103,8 @@ export function formatShortDate(iso: string) {
 export interface ReadingRow {
   device_id: string;
   mosquito_count: number | null;
+  frequency_hz?: number | null;
+  beam_break_ms?: number | null;
   temperature_c?: number | null;
   humidity_percent?: number | null;
   captured_at: string;
@@ -196,6 +199,7 @@ export function TrapExpandedAnalytics({
 
     const deviceReadings = readings.filter((r) => r.device_id === device.id);
     for (const r of deviceReadings) {
+      if (!hasMicAndIrData(r)) continue;
       const tsStr = r.captured_at || r.created_at;
       if (!tsStr) continue;
       const parsed = new Date(tsStr);

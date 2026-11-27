@@ -24,6 +24,8 @@ interface RawReadingRow {
   temperature_c: number | null;
   humidity_percent: number | null;
   mosquito_count?: number | null;
+  frequency_hz?: number | null;
+  beam_break_ms?: number | null;
   device_id: string;
   device: {
     device_code: string;
@@ -37,6 +39,8 @@ const READING_SELECT = `
   temperature_c,
   humidity_percent,
   mosquito_count,
+  frequency_hz,
+  beam_break_ms,
   device_id,
   device:ovitrap_devices (
     device_code,
@@ -46,7 +50,15 @@ const READING_SELECT = `
 `;
 
 function flattenReading(row: RawReadingRow): RawTelemetryRow {
-  const count = row.mosquito_count ?? null;
+  const hasFreq =
+    row.frequency_hz != null &&
+    !Number.isNaN(Number(row.frequency_hz)) &&
+    Number(row.frequency_hz) > 0;
+  const hasBeam =
+    row.beam_break_ms != null &&
+    !Number.isNaN(Number(row.beam_break_ms)) &&
+    Number(row.beam_break_ms) > 0;
+  const count = hasFreq && hasBeam ? (row.mosquito_count ?? null) : 0;
   return {
     captured_at: row.captured_at,
     temperature_c: row.temperature_c,
@@ -343,53 +355,54 @@ function evaluateReadingDetection(
     mosquito_count?: number | null;
   },
   config: { min_freq_hz: number; max_freq_hz: number; max_beam_break_ms: number },
-): { isSuccess: boolean; isFailed: boolean; successCount: number } {
+): {
+  isSuccess: boolean;
+  isFailed: boolean;
+  successCount: number;
+  hasSensorData: boolean;
+} {
   const freqVal =
     reading.frequency_hz != null ? Number(reading.frequency_hz) : null;
   const beamVal =
     reading.beam_break_ms != null ? Number(reading.beam_break_ms) : null;
   const count = Number(reading.mosquito_count ?? 0);
 
-  const hasFreq = freqVal !== null;
-  const hasBeam = beamVal !== null;
+  const hasFreq =
+    freqVal !== null && !Number.isNaN(freqVal) && freqVal > 0;
+  const hasBeam =
+    beamVal !== null && !Number.isNaN(beamVal) && beamVal > 0;
 
-  if (hasFreq || hasBeam) {
-    const isFreqGood =
-      freqVal !== null &&
-      freqVal >= config.min_freq_hz &&
-      freqVal <= config.max_freq_hz;
-    const isBeamGood =
-      beamVal !== null && beamVal > 0 && beamVal <= config.max_beam_break_ms;
-
-    if (isFreqGood && isBeamGood) {
-      return {
-        isSuccess: true,
-        isFailed: false,
-        successCount: count > 0 ? count : 1,
-      };
-    } else {
-      // Frequency or beam break did not match mosquito parameters
-      return {
-        isSuccess: false,
-        isFailed: true,
-        successCount: 0,
-      };
-    }
-  }
-
-  // Fallback for readings without frequency/beam break sensor fields
-  if (count > 0) {
+  // Only count readings that have data on both mic (frequency_hz) and IR beam (beam_break_ms)
+  if (!hasFreq || !hasBeam) {
     return {
-      isSuccess: true,
+      isSuccess: false,
       isFailed: false,
-      successCount: count,
+      successCount: 0,
+      hasSensorData: false,
     };
   }
 
+  const isFreqGood =
+    freqVal >= config.min_freq_hz &&
+    freqVal <= config.max_freq_hz;
+  const isBeamGood =
+    beamVal > 0 && beamVal <= config.max_beam_break_ms;
+
+  if (isFreqGood && isBeamGood) {
+    return {
+      isSuccess: true,
+      isFailed: false,
+      successCount: count > 0 ? count : 1,
+      hasSensorData: true,
+    };
+  }
+
+  // Frequency or beam break did not match mosquito parameters
   return {
     isSuccess: false,
     isFailed: true,
     successCount: 0,
+    hasSensorData: true,
   };
 }
 
@@ -728,9 +741,11 @@ export async function fetchEpidemiologicalReportData(params: {
     const devConfig =
       deviceConfigsMap[r.device_id] || DEFAULT_DEVICE_CONFIG;
     const evalResult = evaluateReadingDetection(r, devConfig);
-    const count = evalResult.isSuccess
-      ? evalResult.successCount
-      : (r.mosquito_count ?? 0);
+    if (!evalResult.hasSensorData) {
+      continue;
+    }
+
+    const count = evalResult.isSuccess ? evalResult.successCount : 0;
     const brgyId = deviceToBarangayId.get(r.device_id) ?? null;
 
     if (isFilteredByDevice && !scopedDeviceIds.has(r.device_id)) {

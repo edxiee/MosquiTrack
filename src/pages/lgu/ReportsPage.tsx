@@ -15,17 +15,14 @@ import {
 } from "recharts";
 import {
   Activity,
-  AlertTriangle,
   Bug,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Download,
   Droplets,
   Printer,
   RefreshCw,
-  ShieldAlert,
   Sparkles,
   UserCheck,
 } from "lucide-react";
@@ -560,24 +557,19 @@ export default function ReportsAnalyticsPage() {
         <Card className="relative overflow-hidden rounded-2xl border-slate-200 bg-white shadow-xs transition hover:shadow-md">
           <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
           <CardContent className="p-5 pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Total Success Count of Mosquito
-                </p>
-                {isLoading ? (
-                  <Skeleton className="h-9 w-24 mt-1" />
-                ) : (
-                  <div className="flex items-baseline gap-2.5 pt-1">
-                    <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
-                      {kpis.totalSuccessCount.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700 border border-emerald-100 shrink-0">
-                <Bug className="size-5" />
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Total Success Count of Mosquito
+              </p>
+              {isLoading ? (
+                <Skeleton className="h-9 w-24 mt-1" />
+              ) : (
+                <div className="flex items-baseline gap-2.5 pt-1">
+                  <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+                    {kpis.totalSuccessCount.toLocaleString()}
+                  </span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -586,24 +578,19 @@ export default function ReportsAnalyticsPage() {
         <Card className="relative overflow-hidden rounded-2xl border-slate-200 bg-white shadow-xs transition hover:shadow-md">
           <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
           <CardContent className="p-5 pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Failed to Count
-                </p>
-                {isLoading ? (
-                  <Skeleton className="h-9 w-24 mt-1" />
-                ) : (
-                  <div className="flex items-baseline gap-2.5 pt-1">
-                    <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
-                      {kpis.failedCount.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700 border border-emerald-100 shrink-0">
-                <AlertTriangle className="size-5" />
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Failed to Count
+              </p>
+              {isLoading ? (
+                <Skeleton className="h-9 w-24 mt-1" />
+              ) : (
+                <div className="flex items-baseline gap-2.5 pt-1">
+                  <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+                    {kpis.failedCount.toLocaleString()}
+                  </span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -612,24 +599,19 @@ export default function ReportsAnalyticsPage() {
         <Card className="relative overflow-hidden rounded-2xl border-slate-200 bg-white shadow-xs transition hover:shadow-md">
           <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
           <CardContent className="p-5 pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Danger Level
-                </p>
-                {isLoading ? (
-                  <Skeleton className="h-9 w-24 mt-1" />
-                ) : (
-                  <div className="flex items-baseline gap-2.5 pt-1">
-                    <span className="text-3xl font-bold tracking-tight text-slate-900">
-                      {kpis.dangerLevel}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700 border border-emerald-100 shrink-0">
-                <ShieldAlert className="size-5" />
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Danger Level
+              </p>
+              {isLoading ? (
+                <Skeleton className="h-9 w-24 mt-1" />
+              ) : (
+                <div className="flex items-baseline gap-2.5 pt-1">
+                  <span className="text-3xl font-bold tracking-tight text-slate-900">
+                    {kpis.dangerLevel}
+                  </span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -638,27 +620,22 @@ export default function ReportsAnalyticsPage() {
         <Card className="relative overflow-hidden rounded-2xl border-slate-200 bg-white shadow-xs transition hover:shadow-md">
           <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
           <CardContent className="p-5 pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Days Before 7 Days Cycle End
-                </p>
-                {isLoading ? (
-                  <Skeleton className="h-9 w-24 mt-1" />
-                ) : (
-                  <div className="flex items-baseline gap-2 pt-1">
-                    <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
-                      {kpis.daysBeforeCycleEnd}
-                    </span>
-                    <span className="text-sm font-semibold text-slate-600">
-                      {kpis.daysBeforeCycleEnd === 1 ? "day left" : "days left"}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700 border border-emerald-100 shrink-0">
-                <Clock className="size-5" />
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Days Before 7 Days Cycle End
+              </p>
+              {isLoading ? (
+                <Skeleton className="h-9 w-24 mt-1" />
+              ) : (
+                <div className="flex items-baseline gap-2 pt-1">
+                  <span className="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+                    {kpis.daysBeforeCycleEnd}
+                  </span>
+                  <span className="text-sm font-semibold text-slate-600">
+                    {kpis.daysBeforeCycleEnd === 1 ? "day left" : "days left"}
+                  </span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -683,8 +660,8 @@ export default function ReportsAnalyticsPage() {
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                   Daily Mosquito Count
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                  <span className="h-2.5 w-2.5 rounded-full bg-yellow-500" />
                   Intervention ({interventionPoints.length})
                 </span>
               </div>

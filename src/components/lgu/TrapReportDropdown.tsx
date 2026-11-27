@@ -43,6 +43,7 @@ import {
   type TrapActionLogEntry,
 } from "@/services/trapRequest.service";
 import { formatRelativeTime, formatTelemetryTimestamp } from "@/utils/dateHelpers";
+import { getValidMosquitoCount } from "@/utils/deviceHelpers";
 import { cn } from "@/lib/utils";
 import { getDangerTier } from "@/utils/dangerTiers";
 import { supabase } from "@/lib/supabase";
@@ -258,7 +259,7 @@ export default function TrapReportDropdown({
   // Readings are fetched for the current local day only.
   const todayReadings = readings;
   const fallbackTodaySum = todayReadings.reduce(
-    (acc, r) => acc + (r.mosquito_count ?? 0),
+    (acc, r) => acc + getValidMosquitoCount(r),
     0
   );
   const effectiveTodayPings = mosquitoStats ? mosquitoStats.todayPingsCount : todayReadings.length;
@@ -319,7 +320,7 @@ export default function TrapReportDropdown({
   // Activity trend (oldest to newest)
   const reversedReadings = useMemo(() => [...readings].reverse(), [readings]);
   const maxMosquitoCount = useMemo(() => {
-    const counts = readings.map((r) => r.mosquito_count ?? 0);
+    const counts = readings.map((r) => getValidMosquitoCount(r));
     return Math.max(1, ...counts);
   }, [readings]);
 
@@ -534,7 +535,7 @@ export default function TrapReportDropdown({
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1">
                     {effectiveTodayPings > 0
-                      ? `${effectiveTodayPings} pings today (Latest: ${mosquitoStats?.latestCount ?? latestReading?.mosquito_count ?? 0})`
+                      ? `${effectiveTodayPings} pings today (Latest: ${mosquitoStats?.latestCount ?? getValidMosquitoCount(latestReading)})`
                       : latestReading
                       ? `Captured ${formatRelativeTime(latestReading.captured_at)}`
                       : "No readings"}
@@ -645,7 +646,7 @@ export default function TrapReportDropdown({
 
                   <div className="flex h-20 items-end gap-1.5 pt-2">
                     {reversedReadings.map((r) => {
-                      const count = r.mosquito_count ?? 0;
+                      const count = getValidMosquitoCount(r);
                       const heightPct = Math.max(10, (count / maxMosquitoCount) * 100);
                       const isHigh = count >= 16;
                       const isMed = count >= 6;
@@ -729,6 +730,7 @@ export default function TrapReportDropdown({
                         </TableRow>
                       ) : (
                         readings.map((r) => {
+                          const validCount = getValidMosquitoCount(r);
                           const payloadRecord = {
                             id: r.id,
                             device_id: r.device_id ?? device.id,
@@ -737,7 +739,7 @@ export default function TrapReportDropdown({
                             captured_at: r.captured_at,
                             created_at: r.created_at ?? r.captured_at,
                             updated_at: r.updated_at ?? null,
-                            mosquito_count: r.mosquito_count ?? 0,
+                            mosquito_count: validCount,
                             temperature_c: r.temperature_c,
                             humidity_percent: r.humidity_percent,
                             battery_level: r.battery_level,
@@ -761,7 +763,7 @@ export default function TrapReportDropdown({
                                 {device.barangays?.barangay_name ?? "—"}
                               </TableCell>
                               <TableCell className="font-semibold text-slate-800 text-xs">
-                                {r.mosquito_count ?? 0}
+                                {validCount}
                               </TableCell>
                               <TableCell className="text-slate-600 text-xs">
                                 {r.temperature_c != null ? `${r.temperature_c}°C` : "—"}

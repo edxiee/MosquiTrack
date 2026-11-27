@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type { TelemetryReading } from "@/types/telemetry.types";
+import { hasMicAndIrData } from "@/utils/deviceHelpers";
 
 // Raw shape as it comes back from Supabase before flattening the joins
 interface RawReadingRow {
@@ -165,7 +166,7 @@ export async function getDeviceMosquitoStats(
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await supabase
         .from("ovitrap_readings")
-        .select("captured_at, created_at, mosquito_count")
+        .select("captured_at, created_at, mosquito_count, frequency_hz, beam_break_ms")
         .eq("device_id", deviceId)
         .gte("captured_at", dayStart.toISOString())
         .lt("captured_at", nextDayStart.toISOString())
@@ -175,10 +176,14 @@ export async function getDeviceMosquitoStats(
       if (error) throw error;
       const readings = data ?? [];
       if (offset === 0 && readings.length > 0) {
-        latestCount = readings[0]?.mosquito_count ?? null;
+        const firstReading = readings[0];
+        latestCount = hasMicAndIrData(firstReading)
+          ? (firstReading?.mosquito_count ?? 0)
+          : 0;
       }
 
       for (const reading of readings) {
+        if (!hasMicAndIrData(reading)) continue;
         todaySum += reading.mosquito_count ?? 0;
         todayPingsCount++;
       }

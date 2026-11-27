@@ -66,6 +66,42 @@ export const isDeviceActive = (device: OvitrapDevice | null | undefined): boolea
   return getDeviceStatusName(device) === "Online";
 };
 
+export function hasMicAndIrData(
+  reading:
+    | {
+        frequency_hz?: number | null;
+        beam_break_ms?: number | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!reading) return false;
+  const freqVal = reading.frequency_hz != null ? Number(reading.frequency_hz) : null;
+  const beamVal = reading.beam_break_ms != null ? Number(reading.beam_break_ms) : null;
+  return (
+    freqVal !== null &&
+    !Number.isNaN(freqVal) &&
+    freqVal > 0 &&
+    beamVal !== null &&
+    !Number.isNaN(beamVal) &&
+    beamVal > 0
+  );
+}
+
+export function getValidMosquitoCount(
+  reading:
+    | {
+        frequency_hz?: number | null;
+        beam_break_ms?: number | null;
+        mosquito_count?: number | null;
+      }
+    | null
+    | undefined
+): number {
+  if (!hasMicAndIrData(reading)) return 0;
+  return Number(reading?.mosquito_count ?? 0);
+}
+
 export const getDeviceStatusName = (device: OvitrapDevice | null | undefined): "Online" | "Offline" | "Maintenance" => {
   if (!device) return "Offline";
   if (isTrapInStorage(device) || !isTrapDeployed(device)) return "Offline";

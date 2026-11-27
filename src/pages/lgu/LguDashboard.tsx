@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Loader2,
   MapPin,
+  Send,
   User,
 } from "lucide-react";
 
@@ -40,6 +41,15 @@ import {
   TRAP_DANGER_CONFIG,
   type ReadingRow,
 } from "@/components/common/TrapExpandedAnalytics";
+import {
+  RequestActionModal,
+  type RequestActionPayload,
+  type RequestType,
+} from "@/components/lgu/RequestActionModal";
+import { submitTriageRequest } from "@/services/barangaySurveillance.service";
+import { SuccessModal } from "@/components/reports/modals/SuccessModal";
+import { ErrorModal } from "@/components/reports/modals/ErrorModal";
+import { getErrorMessage } from "@/utils/errorHelpers";
 
 function maskEmail(email: string): string {
   if (!email || !email.includes("@")) return email;
@@ -72,6 +82,13 @@ export default function LguDashboard() {
   const [requestActions, setRequestActions] = useState<RequestActionRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTrapId, setSelectedTrapId] = useState<string | null>(null);
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [requestTargetDevice, setRequestTargetDevice] = useState<OvitrapDevice | null>(null);
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [lastRequestType, setLastRequestType] = useState<RequestType | null>(null);
+  const [lastRequestDeviceCode, setLastRequestDeviceCode] = useState<string | null>(null);
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const pendingRequests = useMemo(
     () =>
@@ -103,7 +120,7 @@ export default function LguDashboard() {
           const { data: readingsData } = await supabase
             .from("ovitrap_readings")
             .select(
-              "device_id, mosquito_count, temperature_c, humidity_percent, captured_at, created_at"
+              "device_id, mosquito_count, frequency_hz, beam_break_ms, temperature_c, humidity_percent, captured_at, created_at"
             )
             .in("device_id", deviceIds)
             .gte("captured_at", sevenDaysAgo.toISOString())
@@ -155,6 +172,64 @@ export default function LguDashboard() {
 
   const toggleTrap = (id: string) => {
     setSelectedTrapId((prev) => (prev === id ? null : id));
+  };
+
+  const openRequestModal = (device: OvitrapDevice) => {
+    const tier = getDangerTier(
+      device.today_mosquito_count ?? 0,
+      device.consecutive_critical_days ?? 0
+    );
+    if (tier === "Critical") return;
+    setRequestTargetDevice(device);
+    setRequestModalOpen(true);
+  };
+
+  const handleSubmitRequest = async (payload: RequestActionPayload) => {
+    try {
+      let bId = payload.barangayId;
+      if (!bId) {
+        const { data: bData } = await supabase
+          .from("barangays")
+          .select("id")
+          .limit(1)
+          .maybeSingle();
+        bId = bData?.id ?? null;
+      }
+      if (!bId) {
+        throw new Error("Cannot submit triage log: no active barangay found.");
+      }
+
+      const targetDevice =
+        requestTargetDevice || devices.find((d) => d.id === payload.deviceId);
+      const devLabel = targetDevice?.device_code
+        ? `Trap: ${targetDevice.device_code}`
+        : null;
+      const combinedRemarks =
+        [devLabel, payload.description, payload.notes].filter(Boolean).join(" | ") ||
+        "No additional remarks.";
+
+      await submitTriageRequest({
+        barangayId: bId,
+        deviceId: payload.deviceId,
+        triggerSource: payload.requestType,
+        priority: payload.priority,
+        remarks: combinedRemarks,
+        dueDate: payload.dueDate,
+        automated: false,
+      });
+
+      setLastRequestType(payload.requestType);
+      setLastRequestDeviceCode(targetDevice?.device_code ?? null);
+      setSuccessOpen(true);
+
+      await loadDashboardData();
+    } catch (err) {
+      console.error(err);
+      const msg = getErrorMessage(err, "Failed to submit request");
+      setErrorMessage(msg);
+      setErrorOpen(true);
+      throw err;
+    }
   };
 
   const selectedTrap = useMemo(
@@ -353,14 +428,32 @@ export default function LguDashboard() {
                         </div>
                       </div>
 
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${dangerConfig.badge}`}
-                      >
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${dangerConfig.dot}`}
-                        />
-                        {dangerConfig.label}
-                      </span>
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${dangerConfig.badge}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${dangerConfig.dot}`}
+                          />
+                          {dangerConfig.label}
+                        </span>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={dangerTier === "Critical"}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openRequestModal(device);
+                          }}
+                          className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1 rounded-lg disabled:opacity-60"
+                        >
+                          <Send className="size-3" />
+                          {dangerTier === "Critical"
+                            ? "System Automated"
+                            : "Post Request Action"}
+                        </Button>
+                      </div>
                     </div>
 
                     {/* Location & Description */}
@@ -455,6 +548,57 @@ export default function LguDashboard() {
           isLoading={isLoading}
         />
       )}
+
+      <RequestActionModal
+        open={requestModalOpen}
+        device={requestTargetDevice}
+        onClose={() => {
+          setRequestModalOpen(false);
+          setRequestTargetDevice(null);
+        }}
+        onSubmit={handleSubmitRequest}
+      />
+
+      <SuccessModal
+        open={successOpen}
+        onClose={() => {
+          setSuccessOpen(false);
+          setLastRequestDeviceCode(null);
+        }}
+        title="Request Submitted Successfully"
+        description={
+          lastRequestType
+            ? `Your "${lastRequestType}" request has been recorded and is now pending review.`
+            : "Your request has been recorded and is now pending review."
+        }
+        details={
+          lastRequestDeviceCode ? (
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Trap ID</span>
+                <span className="font-medium text-slate-800">
+                  {lastRequestDeviceCode}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Request Type</span>
+                <span className="font-medium text-slate-800">
+                  {lastRequestType}
+                </span>
+              </div>
+            </div>
+          ) : null
+        }
+      />
+
+      <ErrorModal
+        open={errorOpen}
+        onClose={() => {
+          setErrorOpen(false);
+          setErrorMessage(null);
+        }}
+        errorMessage={errorMessage}
+      />
     </div>
   );
 }

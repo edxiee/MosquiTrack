@@ -123,7 +123,7 @@ export default function BhwDashboard() {
           const { data: readingsData } = await supabase
             .from("ovitrap_readings")
             .select(
-              "device_id, mosquito_count, temperature_c, humidity_percent, captured_at, created_at"
+              "device_id, mosquito_count, frequency_hz, beam_break_ms, temperature_c, humidity_percent, captured_at, created_at"
             )
             .in("device_id", deviceIds)
             .gte("captured_at", sevenDaysAgo.toISOString())
